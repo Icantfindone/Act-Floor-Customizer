@@ -5,6 +5,20 @@ Every release, newest first. Game version: Slay the Spire 2 v0.113.1.
 
 ---
 
+## 0.8.6 — 2026-12-01
+
+### Compatible with game v0.114.0 and BaseLib v3.4.9
+No code changes were needed. Everything this mod touches still exists in the new assemblies: all 63
+game and BaseLib members it patches or reads by reflection were audited one by one, the mod compiles
+against the new `sts2.dll` and `BaseLib.dll` with no warnings, and the full test suite (128 cases,
+including the instruction-pattern checks on the map screen) passes on the new build. The manifest now
+declares `min_game_version` 0.114.0 and BaseLib 3.4.9.
+
+### Feedback section on the Workshop pages
+Both language versions of the Workshop description now ask players to report bugs in the comments.
+
+---
+
 ## 0.8.5 — 2026-11-24
 
 ### The treasure-map marker is back on the special chest

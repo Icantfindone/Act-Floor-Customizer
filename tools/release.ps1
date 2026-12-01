@@ -3,7 +3,7 @@
 # Afterwards publish it:  python tools\publish-release.py --version 0.8.4 --notes-file notes.md
 param(
     [Parameter(Mandatory = $true)][string]$Version,
-    [string]$GameBuild = "v0.113.1"
+    [string]$GameBuild = "v0.114.0"
 )
 
 $ErrorActionPreference = "Stop"

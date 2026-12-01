@@ -20,7 +20,7 @@ import urllib.request
 
 OWNER = "Icantfindone"
 REPO = "Act-Floor-Customizer"
-GAME_BUILD = "v0.113.1"
+GAME_BUILD = "v0.114.0"
 
 
 def api(url, method="GET", payload=None, token=""):

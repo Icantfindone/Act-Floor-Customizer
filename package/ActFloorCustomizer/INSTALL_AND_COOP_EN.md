@@ -1,6 +1,6 @@
-# Act Floor Customizer v0.7.2 — installation and co-op
+# Act Floor Customizer v0.8.6 — installation and co-op
 
-Targets **Slay the Spire 2 v0.113.1**. Uses **BaseLib's built-in ModConfig**, compiled against the installed BaseLib v3.4.8 API.
+Targets **Slay the Spire 2 v0.114.0**. Uses **BaseLib's built-in ModConfig**, compiled against the installed BaseLib v3.4.9 API.
 
 ## Install on every player's computer
 
@@ -9,7 +9,7 @@ Targets **Slay the Spire 2 v0.113.1**. Uses **BaseLib's built-in ModConfig**, co
 Or install manually:
 
 1. Close the game. Subscribe to and enable [BaseLib by Alchyr](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127), including its supplied compatibility helper components.
-2. Extract `ActFloorCustomizer-v0.7.2-sts2-v0.113.1.zip`.
+2. Extract `ActFloorCustomizer-v0.8.6-sts2-v0.114.0.zip`.
 3. In Steam, right-click the game → Manage → Browse local files. Copy the extracted `ActFloorCustomizer` folder into the game's `mods` folder. Create `mods` if necessary.
 4. Launch the game, enable the mod, and restart if prompted. When updating, replace existing files rather than keeping multiple versions.
 

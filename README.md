@@ -7,7 +7,7 @@ parchment background, the treasure rows and the room mix all adjusting to the ne
 - **中文说明:** [README.zhs.md](README.zhs.md)
 - **完整更新日志:** [CHANGELOG.md](docs/CHANGELOG.md) / [CHANGELOG.zhs.md](docs/CHANGELOG.zhs.md)
 
-Target: game v0.113.1, BaseLib v3.4.8.
+Target: game v0.114.0, BaseLib v3.4.9.
 
 ## What it does
 
@@ -61,16 +61,15 @@ Settings are saved automatically and apply to the next run; the numbers can also
 
 Details are in the changelog.
 
-## This release: 0.8.5
+## This release: 0.8.6
 
-- The treasure-map ("X marks the spot") marker lands on the real special chest again. The card picks
-  its chest as "the first treasure point in the map", which now matches a bonus treasure row, and a
-  map restored from a save no longer reports its own map type; the marker is now placed on the
-  deepest treasure row (the vanilla one, seven rows above the boss) in both cases.
-- The red X is also moved onto that chest when the card has already put it somewhere else, so a run
-  that was saved with the wrong marker is corrected when it is loaded again.
-- Nothing else changed: floors, treasure rows, room mix, special act maps, the parchment and the
-  co-op rule are the same as 0.8.4.
+- Built and tested against game v0.114.0 and BaseLib v3.4.9. No behaviour had to change: every game
+  and BaseLib member the mod patches or reads still exists, the mod compiles without warnings against
+  the new assemblies, and the full test suite passes on the new build. The manifest now requires game
+  v0.114.0 and BaseLib v3.4.9.
+- The Workshop pages (both languages) now ask players to report bugs in the comments.
+- Nothing else changed: floors, treasure rows, room mix, special act maps, the parchment, the quill
+  and the co-op rule are the same as 0.8.5.
 
 The full list of changes for every version is in [CHANGELOG.md](docs/CHANGELOG.md).
 
