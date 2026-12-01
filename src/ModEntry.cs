@@ -36,6 +36,8 @@ public static class ModEntry
             MapLayout.Diag("build 0.7.2-test probe");
             MapProbe.Start();
             GenProbe.Apply(harmony);
+            DrawProbe.Apply(harmony);
+            ShopProbe.Report();
         }
         MapLayout.Report();
         Console.WriteLine($"[ActFloorCustomizer] Extra floors: {Settings.Act1ExtraFloors}, {Settings.Act2ExtraFloors}, {Settings.Act3ExtraFloors}");

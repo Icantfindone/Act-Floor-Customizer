@@ -371,6 +371,9 @@ public static class MapLayout
 
     private static bool _dumped;
 
+    /// <summary>Texture dumping is only for offline measuring; it is slow and noisy, so it needs the dumpbg switch.</summary>
+    public static bool DumpEnabled { get; set; }
+
     /// <summary>
     /// Diagnostic only: measures the parchment textures once - their real size, where the opaque
     /// paper sits inside them (alpha bounds) and what rect vanilla gives each piece - and writes the
@@ -378,7 +381,7 @@ public static class MapLayout
     /// </summary>
     public static void DumpPieces(NMapBg bg)
     {
-        if (_dumped) return;
+        if (_dumped || !DumpEnabled) return;
         try
         {
             string dir = Path.Combine(Path.GetDirectoryName(DiagPath) ?? ".", "ActFloorCustomizer-bg");
@@ -533,6 +536,8 @@ public static class MapLayout
 
     private static readonly Dictionary<Type, FieldInfo?> DrawingTextureFieldCache = new();
 
+    private static readonly HashSet<ulong> DrawingsDetailed = new();
+
     private static void FitDrawings(NMapDrawings drawings, NMapBg bg, BgState state)
     {
         if (!state.DrawingsCaptured)
@@ -572,7 +577,8 @@ public static class MapLayout
             }
             // Vanilla renders the strokes into a half-resolution sub-viewport and stretches that
             // texture back over the layer, so both have to follow the new layer size.
-            if (viewportField?.GetValue(entry) is SubViewport viewport)
+            SubViewport? viewport = viewportField?.GetValue(entry) as SubViewport;
+            if (viewport != null)
             {
                 Vector2I wanted = new(Mathf.Max(1, (int)(width * 0.5f)), Mathf.Max(1, (int)(height * 0.5f)));
                 if (viewport.Size != wanted)
@@ -583,6 +589,11 @@ public static class MapLayout
             }
             if (textureField?.GetValue(entry) is TextureRect texture)
             {
+                if (DiagnosticsEnabled && !DrawingsDetailed.Contains(viewport?.GetInstanceId() ?? 0UL))
+                {
+                    if (viewport != null) DrawingsDetailed.Add(viewport.GetInstanceId());
+                    DumpDrawingState(drawings, viewport, texture);
+                }
                 if (texture.Position != Vector2.Zero) texture.Position = Vector2.Zero;
                 if (Mathf.Abs(texture.Size.X - width) > 0.5f || Mathf.Abs(texture.Size.Y - height) > 0.5f)
                 {
@@ -590,6 +601,33 @@ public static class MapLayout
                     Diag($"drawings texture={texture.Size.X:0.#}x{texture.Size.Y:0.#}");
                 }
             }
+        }
+    }
+
+    private static void DumpDrawingState(NMapDrawings drawings, SubViewport? viewport, TextureRect texture)
+    {
+        try
+        {
+            Control? holder = viewport?.GetParent() as Control;
+            string holderText = holder == null
+                ? "holder=null"
+                : $"holder={holder.Name} pos={holder.Position} size={holder.Size} " +
+                  $"anchors={holder.AnchorLeft:0.##},{holder.AnchorTop:0.##},{holder.AnchorRight:0.##},{holder.AnchorBottom:0.##} " +
+                  $"offsets={holder.OffsetLeft:0.#},{holder.OffsetTop:0.#},{holder.OffsetRight:0.#},{holder.OffsetBottom:0.#}";
+            string viewportText = viewport == null
+                ? "viewport=null"
+                : $"viewport={viewport.Size} mode={viewport.RenderTargetUpdateMode}";
+            Texture2D? source = texture.Texture;
+            string textureText = $"texture name={texture.Name} pos={texture.Position} size={texture.Size} " +
+                                 $"anchors={texture.AnchorLeft:0.##},{texture.AnchorTop:0.##},{texture.AnchorRight:0.##},{texture.AnchorBottom:0.##} " +
+                                 $"offsets={texture.OffsetLeft:0.#},{texture.OffsetTop:0.#},{texture.OffsetRight:0.#},{texture.OffsetBottom:0.#} " +
+                                 $"stretch={texture.StretchMode} expand={texture.ExpandMode} " +
+                                 $"source={(source == null ? "null" : $"{source.GetWidth()}x{source.GetHeight()}")}";
+            Diag($"drawings detail layer={drawings.Size} layerPos={drawings.Position} {holderText} {viewportText} {textureText}");
+        }
+        catch (Exception ex)
+        {
+            Diag("drawings detail failed: " + ex.Message);
         }
     }
 
@@ -613,11 +651,6 @@ public static class MapLayout
             }
             if (positionWasReset) state.PositionDelta = 0f;
 
-            if (DiagnosticsEnabled) 
-            {
-                NMapBg probe = bg;
-                Callable.From(() => DumpPieces(probe)).CallDeferred();
-            }
             float stretch = Stretch;
             float growth = VanillaHeight * (stretch - 1f);
             float vanillaY = bg.Position.Y + state.PositionDelta;
