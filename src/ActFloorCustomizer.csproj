@@ -6,6 +6,12 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <GamePath Condition="'$(GamePath)' == ''">D:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2</GamePath>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Ship without a debug directory: it embeds the builder's local PDB path (user name + folder layout). -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="BaseLib"><HintPath>D:/Program Files (x86)/Steam/steamapps/workshop/content/2868840/3737335127/BaseLib/BaseLib.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="sts2"><HintPath>$(GamePath)/data_sts2_windows_x86_64/sts2.dll</HintPath><Private>false</Private></Reference>

@@ -1,7 +1,32 @@
 # Changelog
 
-Every release, newest first. Game version: Slay the Spire 2 v0.113.1.
+Every release, newest first. Game version: Slay the Spire 2 v0.114.0.
 中文版本见 [CHANGELOG.zhs.md](CHANGELOG.zhs.md).
+
+---
+
+## 0.8.7 — 2026-12-01
+
+### The shipped build carries no diagnostic tooling
+Everything that existed only to diagnose bugs is gone: the probe classes (`MapProbe`, `GenProbe`,
+`ShopProbe` and the stroke probe), the log file, the switch file that turned logging on, and every
+diagnostic string. Logging is no longer compiled into the DLL at all — `MapLayout.Diag` is a
+`[Conditional("ACF_LOG")]` no-op, a symbol release builds never define, so the calls and their text
+disappear from the assembly.
+
+### No build-machine paths and no secrets
+The release build now sets `DebugType=none` / `DebugSymbols=false`, because the debug directory of a
+normally built DLL embeds the absolute path of the builder's `.pdb` — that is, the local user name and
+folder layout. The shipped DLL was scanned afterwards for the private and diagnostic strings this
+project ever used (`ghp_`, `github_pat_`, `api.github`, `Bobojo`, `C:\Users`, `setMap begin`,
+`lobby: sent`, `bindNewRun`, `diag`, …) and contains none of them.
+
+### Two reported issues traced outside this mod
+- Ink that looked offset from the cursor was drawn in the correct map position, but the ink was drawn
+  seconds behind the cursor because the frame rate had collapsed (an unrelated investigation found the
+  cause; the drawing probe showed committed position == cursor position).
+- The shop stutter could not be reproduced. This mod hooks nothing in a shop; a runtime dump of every
+  Harmony patch on shop/merchant members showed all of them owned by other mods.
 
 ---
 

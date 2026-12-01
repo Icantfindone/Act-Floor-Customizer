@@ -1,4 +1,4 @@
-# ActFloorCustomizer v0.8.5
+# ActFloorCustomizer v0.8.7
 
 Add extra floors to Acts 1, 2 and 3 of Slay the Spire 2 — up to 50 per act — with the map, the
 parchment background, the treasure rows and the room mix all adjusting to the new length.
@@ -61,15 +61,16 @@ Settings are saved automatically and apply to the next run; the numbers can also
 
 Details are in the changelog.
 
-## This release: 0.8.6
+## This release: 0.8.7
 
-- Built and tested against game v0.114.0 and BaseLib v3.4.9. No behaviour had to change: every game
-  and BaseLib member the mod patches or reads still exists, the mod compiles without warnings against
-  the new assemblies, and the full test suite passes on the new build. The manifest now requires game
-  v0.114.0 and BaseLib v3.4.9.
-- The Workshop pages (both languages) now ask players to report bugs in the comments.
-- Nothing else changed: floors, treasure rows, room mix, special act maps, the parchment, the quill
-  and the co-op rule are the same as 0.8.5.
+- Everything that was only there to diagnose bugs is gone from the shipped build: the probe classes,
+  the log file, the switch file and every diagnostic string. The release DLL contains no log path, no
+  probe entry points and no build-machine paths — it is the mod and nothing else.
+- No gameplay changes. Floors, treasure rows, room mix, special act maps, the stretched map, the
+  parchment, the quill and the co-op rule behave exactly as in 0.8.6.
+- While investigating two reports, both were traced outside this mod: strokes that looked offset were
+  being drawn behind the cursor because the frame rate had collapsed, and the shop stutter could not
+  be reproduced — this mod does not hook anything in a shop.
 
 The full list of changes for every version is in [CHANGELOG.md](docs/CHANGELOG.md).
 
@@ -83,8 +84,7 @@ The full list of changes for every version is in [CHANGELOG.md](docs/CHANGELOG.m
   host sync were confirmed in game; the co-op sync was verified in a real two-player lobby through
   the diagnostics.
 - The 0.8.0+ room mix and the 50-floor setting have not been played in a full run yet.
-- Diagnostics are opt-in: create `%APPDATA%\SlayTheSpire2\ActFloorCustomizer-test.txt` to get
-  `ActFloorCustomizer-diag.log`, delete it to stop. A normal install writes no log.
+- 0.8.7 and later write no log file at all, and the build carries no debug information.
 
 ## Credits and AI assistance
 

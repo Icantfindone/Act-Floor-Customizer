@@ -54,58 +54,6 @@ public static class MapLayout
 
     public static void SetStretch(float value) => Stretch = Math.Max(1f, value);
 
-    /// <summary>Test switch: skip the parchment scaling entirely.</summary>
-    public static bool SkipBackground { get; private set; }
-
-    /// <summary>Test switch: lay the map out exactly like vanilla (no canvas growth at all).</summary>
-    public static bool NoStretch { get; private set; }
-
-    /// <summary>
-    /// Optional debug switch file. When it exists the diagnostic log and the probes are switched on,
-    /// which is how the freeze and parchment investigations were done; a normal install never has it.
-    /// </summary>
-    public static string DebugSwitchPath
-    {
-        get
-        {
-            string appData = System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData);
-            return string.IsNullOrEmpty(appData)
-                ? string.Empty
-                : Path.Combine(appData, "SlayTheSpire2", "ActFloorCustomizer-test.txt");
-        }
-    }
-
-    /// <summary>
-    /// Reads optional debug switches from
-    /// <c>%APPDATA%\SlayTheSpire2\ActFloorCustomizer-test.txt</c> (one per line:
-    /// <c>nobg</c> disables the parchment stretch, <c>nostretch</c> disables every layout change).
-    /// Used only while diagnosing a freeze report; harmless when the file is absent.
-    /// </summary>
-    public static void ReadSwitches()
-    {
-        SkipBackground = false;
-        NoStretch = false;
-        try
-        {
-            string path = DebugSwitchPath;
-            if (path.Length > 0 && File.Exists(path))
-            {
-                foreach (string raw in File.ReadAllLines(path))
-                {
-                    string line = raw.Trim().ToLowerInvariant();
-                    if (line.Length == 0 || line.StartsWith('#')) continue;
-                    if (line == "nobg") SkipBackground = true;
-                    else if (line == "nostretch") NoStretch = true;
-                }
-            }
-        }
-        catch
-        {
-            // Switches must never break the game.
-        }
-        Diag($"switches nobg={SkipBackground} nostretch={NoStretch}");
-    }
-
     public static long Mark() => System.Diagnostics.Stopwatch.GetTimestamp();
 
     public static double Since(long mark)
@@ -118,7 +66,6 @@ public static class MapLayout
     /// </summary>
     public static float ComputeStretch(int rows, int extra)
     {
-        if (NoStretch) return 1f;
         if (extra <= 0) return 1f;
         int vanillaRows = rows - extra;
         if (vanillaRows < 2 || rows <= vanillaRows) return 1f;
@@ -307,138 +254,16 @@ public static class MapLayout
 
     private static readonly ConditionalWeakTable<NMapBg, BgState> BgStates = new();
 
-    private static bool _skipLogged;
-
     /// <summary>
-    /// Set by <see cref="ModEntry.Initialize"/>. The offline test harness calls LoadAndPatch
-    /// directly, and writing diagnostics there would both pollute the player's log and touch
-    /// Godot APIs that only exist inside the running game.
+    /// Debug tracing hook. Every call site is removed from the shipped assembly because the method is
+    /// conditional on a symbol that release builds never define: no log file, no probe output and no
+    /// diagnostic strings end up in the DLL players download.
     /// </summary>
-    public static bool DiagnosticsEnabled { get; set; }
-
-    // Resolved lazily: touching OS.GetUserDataDir outside the engine faults.
-    private static string? _diagPath;
-
-    private static string DiagPath => _diagPath ??= ResolveDiagPath();
-
-    /// <summary>
-    /// Diagnostics go to the game's user data folder, never next to the DLL: a Workshop
-    /// install lives under steamapps\workshop and must stay untouched.
-    /// </summary>
-    private static string ResolveDiagPath()
-    {
-        try
-        {
-            string userDir = OS.GetUserDataDir();
-            if (!string.IsNullOrEmpty(userDir))
-                return Path.Combine(userDir, "ActFloorCustomizer-diag.log");
-        }
-        catch
-        {
-            // Fall back to the roaming profile, then to the mod folder.
-        }
-        try
-        {
-            string appData = System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData);
-            if (!string.IsNullOrEmpty(appData))
-                return Path.Combine(appData, "SlayTheSpire2", "ActFloorCustomizer-diag.log");
-        }
-        catch
-        {
-            // Ignore.
-        }
-        return Path.Combine(
-            Path.GetDirectoryName(typeof(MapLayout).Assembly.Location) ?? ".",
-            "ActFloorCustomizer-diag.log");
-    }
-
-    private static readonly object DiagLock = new();
-
-    /// <summary>Best-effort diagnostic log; the game does not keep standard output.</summary>
+    [System.Diagnostics.Conditional("ACF_LOG")]
     public static void Diag(string message)
     {
-        if (!DiagnosticsEnabled) return;
-        try
-        {
-            lock (DiagLock)
-                File.AppendAllText(DiagPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{System.Environment.NewLine}");
-        }
-        catch
-        {
-            // Diagnostics must never break the game.
-        }
     }
 
-    private static bool _dumped;
-
-    /// <summary>Texture dumping is only for offline measuring; it is slow and noisy, so it needs the dumpbg switch.</summary>
-    public static bool DumpEnabled { get; set; }
-
-    /// <summary>
-    /// Diagnostic only: measures the parchment textures once - their real size, where the opaque
-    /// paper sits inside them (alpha bounds) and what rect vanilla gives each piece - and writes the
-    /// images next to the log so they can be inspected offline.
-    /// </summary>
-    public static void DumpPieces(NMapBg bg)
-    {
-        if (_dumped || !DumpEnabled) return;
-        try
-        {
-            string dir = Path.Combine(Path.GetDirectoryName(DiagPath) ?? ".", "ActFloorCustomizer-bg");
-            Directory.CreateDirectory(dir);
-            bool any = false;
-            foreach (string field in new[] { "_mapTop", "_mapMid", "_mapBot" })
-            {
-                if (AccessTools.Field(typeof(NMapBg), field)?.GetValue(bg) is not TextureRect piece) continue;
-                Texture2D? tex = piece.Texture;
-                if (tex == null) continue;
-                any = true;
-                int tw = tex.GetWidth();
-                int th = tex.GetHeight();
-                string bounds = "no-image";
-                Image img = tex.GetImage();
-                if (img != null)
-                {
-                    int w = img.GetWidth();
-                    int h = img.GetHeight();
-                    bool Solid(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && img.GetPixel(x, y).A > 0.03f;
-                    int row = h / 2;
-                    int left = -1, right = -1, top = -1, bottom = -1;
-                    for (int x = 0; x < w; x++) if (Solid(x, row)) { left = x; break; }
-                    for (int x = w - 1; x >= 0; x--) if (Solid(x, row)) { right = x; break; }
-                    int col = w / 2;
-                    for (int y = 0; y < h; y++) if (Solid(col, y)) { top = y; break; }
-                    for (int y = h - 1; y >= 0; y--) if (Solid(col, y)) { bottom = y; break; }
-                    int x0 = -1, x1 = -1, y0 = -1, y1 = -1;
-                    for (int x = 0; x < w; x++) { for (int y = 0; y < h; y += 4) if (Solid(x, y)) { x0 = x; break; } if (x0 >= 0) break; }
-                    for (int x = w - 1; x >= 0; x--) { for (int y = 0; y < h; y += 4) if (Solid(x, y)) { x1 = x; break; } if (x1 >= 0) break; }
-                    for (int y = 0; y < h; y++) { for (int x = 0; x < w; x += 4) if (Solid(x, y)) { y0 = y; break; } if (y0 >= 0) break; }
-                    for (int y = h - 1; y >= 0; y--) { for (int x = 0; x < w; x += 4) if (Solid(x, y)) { y1 = y; break; } if (y1 >= 0) break; }
-                    var cov = new System.Text.StringBuilder();
-                    int step = Math.Max(1, h / 12);
-                    for (int y = 0; y < h; y += step)
-                    {
-                        int n = 0;
-                        for (int x = 0; x < w; x += 8) if (Solid(x, y)) n++;
-                        cov.Append($"{y}:{n * 8} ");
-                    }
-                    bounds = $"fmt={img.GetFormat()} paperRow={left}..{right} paperCol={top}..{bottom} " +
-                             $"pageBox={x0},{y0}..{x1},{y1} rows={cov}";
-                    string path = Path.Combine(dir, field.TrimStart('_') + ".png");
-                    img.SavePng(path);
-                }
-                Diag($"dump {field}: tex={tw}x{th} rect={piece.Size.X:0}x{piece.Size.Y:0} " +
-                     $"min={piece.CustomMinimumSize.X:0}x{piece.CustomMinimumSize.Y:0} " +
-                     $"expand={piece.ExpandMode} stretch={piece.StretchMode} pos={piece.Position.X:0},{piece.Position.Y:0} {bounds}");
-            }
-            if (any) _dumped = true;
-            Diag($"dump bg: size={bg.Size.X:0}x{bg.Size.Y:0} pos={bg.Position.X:0},{bg.Position.Y:0} children={bg.GetChildCount()}");
-        }
-        catch (Exception ex)
-        {
-            Diag("dump failed: " + ex.Message);
-        }
-    }
     /// <summary>
     /// Restores the vanilla look of the middle piece: the 2035px texture fitted into the 1920x1080
     /// box, which squeezes it to 1526px wide - the same width the two rolled ends are drawn at.
@@ -589,11 +414,6 @@ public static class MapLayout
             }
             if (textureField?.GetValue(entry) is TextureRect texture)
             {
-                if (DiagnosticsEnabled && !DrawingsDetailed.Contains(viewport?.GetInstanceId() ?? 0UL))
-                {
-                    if (viewport != null) DrawingsDetailed.Add(viewport.GetInstanceId());
-                    DumpDrawingState(drawings, viewport, texture);
-                }
                 if (texture.Position != Vector2.Zero) texture.Position = Vector2.Zero;
                 if (Mathf.Abs(texture.Size.X - width) > 0.5f || Mathf.Abs(texture.Size.Y - height) > 0.5f)
                 {
@@ -604,46 +424,10 @@ public static class MapLayout
         }
     }
 
-    private static void DumpDrawingState(NMapDrawings drawings, SubViewport? viewport, TextureRect texture)
-    {
-        try
-        {
-            Control? holder = viewport?.GetParent() as Control;
-            string holderText = holder == null
-                ? "holder=null"
-                : $"holder={holder.Name} pos={holder.Position} size={holder.Size} " +
-                  $"anchors={holder.AnchorLeft:0.##},{holder.AnchorTop:0.##},{holder.AnchorRight:0.##},{holder.AnchorBottom:0.##} " +
-                  $"offsets={holder.OffsetLeft:0.#},{holder.OffsetTop:0.#},{holder.OffsetRight:0.#},{holder.OffsetBottom:0.#}";
-            string viewportText = viewport == null
-                ? "viewport=null"
-                : $"viewport={viewport.Size} mode={viewport.RenderTargetUpdateMode}";
-            Texture2D? source = texture.Texture;
-            string textureText = $"texture name={texture.Name} pos={texture.Position} size={texture.Size} " +
-                                 $"anchors={texture.AnchorLeft:0.##},{texture.AnchorTop:0.##},{texture.AnchorRight:0.##},{texture.AnchorBottom:0.##} " +
-                                 $"offsets={texture.OffsetLeft:0.#},{texture.OffsetTop:0.#},{texture.OffsetRight:0.#},{texture.OffsetBottom:0.#} " +
-                                 $"stretch={texture.StretchMode} expand={texture.ExpandMode} " +
-                                 $"source={(source == null ? "null" : $"{source.GetWidth()}x{source.GetHeight()}")}";
-            Diag($"drawings detail layer={drawings.Size} layerPos={drawings.Position} {holderText} {viewportText} {textureText}");
-        }
-        catch (Exception ex)
-        {
-            Diag("drawings detail failed: " + ex.Message);
-        }
-    }
-
     public static void ApplyBackground(NMapBg bg, bool positionWasReset)
     {
         try
         {
-            if (SkipBackground)
-            {
-                if (!_skipLogged)
-                {
-                    _skipLogged = true;
-                    Diag("bg: skipped by test switch");
-                }
-                return;
-            }
             if (!BgStates.TryGetValue(bg, out BgState? state))
             {
                 state = new BgState();
@@ -770,11 +554,6 @@ internal static class MapBgVisibilityPatch
     {
         // Vanilla re-assigns the three textures here, which would undo the stack; re-apply next frame.
         NMapBg probe = __instance;
-        Callable.From(() =>
-        {
-            if (!MapLayout.DiagnosticsEnabled) return;
-            MapLayout.DumpPieces(probe);
-        }).CallDeferred();
         Callable.From(() => MapLayout.ApplyBackground(probe, false)).CallDeferred();
     }
 }

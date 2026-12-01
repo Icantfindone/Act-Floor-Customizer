@@ -16,9 +16,6 @@ public static class ModEntry
     public static FloorSettings Settings { get; private set; } = new();
     public static void Initialize()
     {
-        // Diagnostics only run when the debug switch file exists, so a normal install writes nothing.
-        string switches = MapLayout.DebugSwitchPath;
-        MapLayout.DiagnosticsEnabled = switches.Length > 0 && File.Exists(switches);
         LoadAndPatch();
         InGameConfig.Register();
     }
@@ -30,15 +27,7 @@ public static class ModEntry
         harmony.PatchAll();
         MapLayout.ApplyExtraPatches(harmony);
         ModNameLocalization.Apply(harmony);
-        if (MapLayout.DiagnosticsEnabled)
-        {
-            MapLayout.ReadSwitches();
-            MapLayout.Diag("build 0.7.2-test probe");
-            MapProbe.Start();
-            GenProbe.Apply(harmony);
-            DrawProbe.Apply(harmony);
-            ShopProbe.Report();
-        }
+
         MapLayout.Report();
         Console.WriteLine($"[ActFloorCustomizer] Extra floors: {Settings.Act1ExtraFloors}, {Settings.Act2ExtraFloors}, {Settings.Act3ExtraFloors}");
     }
